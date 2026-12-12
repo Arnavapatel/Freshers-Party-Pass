@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fresher's Party — Entry Pass Verification</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Subtle ambient background gradients */
+    .bg-mesh {
+      background-image:
+        radial-gradient(at 15% 10%, rgba(99, 102, 241, 0.18) 0px, transparent 45%),
+        radial-gradient(at 85% 90%, rgba(16, 185, 129, 0.14) 0px, transparent 45%);
+    }
+    /* Ticket notch cutouts */
+    .ticket-divider {
+      position: relative;
+      border-top: 2px dashed rgba(148, 163, 184, 0.25);
+    }
+    .ticket-divider::before,
+    .ticket-divider::after {
+      content: '';
+      position: absolute;
+      top: -12px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background-color: #020617;
+    }
+    .ticket-divider::before { left: -36px; }
+    .ticket-divider::after { right: -36px; }
+
+    /* Ensure QRCode.js output is crisp and centered */
+    #qrCodeContainer img,
+    #qrCodeContainer canvas {
+      margin: 0 auto !important;
+      display: block !important;
+      border-radius: 8px;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 bg-mesh text-slate-100 flex flex-col justify-between selection:bg-indigo-500/30">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none max-w-sm sm:w-full ml-auto"></div>
+
+  <!-- Main Attendee Verification View -->
+  <main class="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12 w-full">
+    <div class="w-full max-w-md">
+
+      <!-- Event Header -->
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 text-xs font-semibold tracking-wide uppercase mb-3">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Official Entry Verification
+        </div>
+        <h1 id="displayEventTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Fresher's Party — Entry Pass
+        </h1>
+        <p id="displayEventSubtitle" class="text-sm text-slate-400 mt-1.5">
+          Paid Guest List Verification &bull; Instant QR Pass
+        </p>
+      </div>
+
+      <!-- STEP 1: Phone Input Card -->
+      <section id="verifyFormCard" class="bg-slate-900/85 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-black/50 animate-fade-up">
+        <form id="verifyForm" novalidate class="space-y-4">
+          <div>
+            <label for="phoneInput" class="block text-sm font-medium text-slate-300 mb-2">
+              Registered Phone Number
+            </label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                </svg>
+              </div>
+              <input
+                id="phoneInput"
+                type="tel"
+                inputmode="tel"
+                autocomplete="off"
+                placeholder="Enter your registered 10-digit phone number"
+                class="w-full pl-11 pr-10 py-3.5 bg-slate-950/90 border border-slate-700/80 rounded-2xl text-white placeholder-slate-500 text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+              />
+              <button
+                type="button"
+                id="clearPhoneBtn"
+                aria-label="Clear phone number"
+                class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">
+              Only phone numbers on the approved paid list will receive an entry QR code.
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-500 hover:to-emerald-500 active:scale-[0.99] text-white font-semibold text-base shadow-lg shadow-indigo-950/50 transition flex items-center justify-center gap-2"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Verify &amp; Get QR Pass
+          </button>
+        </form>
+      </section>
+
+      <!-- STEP 2A: VERIFIED ENTRY PASS (Shown ONLY on exact match) -->
+      <section id="approvedPassCard" class="hidden bg-slate-900/95 backdrop-blur-xl border border-emerald-500/40 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-emerald-950/30 animate-fade-up overflow-hidden">
+        <!-- Verified Badge -->
+        <div class="flex items-center justify-between gap-2 mb-5">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold tracking-wider uppercase">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            Verified Entry Pass
+          </span>
+          <span id="passIdBadge" class="font-mono text-xs font-semibold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+            FRSH-001-XXXX
+          </span>
+        </div>
+
+        <!-- Attendee Info -->
+        <div class="mb-5">
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Attendee Name</p>
+          <h2 id="passAttendeeName" class="text-2xl font-extrabold text-white mt-0.5 break-words">
+            Student Name
+          </h2>
+          <p id="passAttendeePhone" class="text-sm text-slate-400 font-mono mt-1">
+            +91 98765 43210
+          </p>
+        </div>
+
+        <!-- Ticket Perforation Divider -->
+        <div class="ticket-divider my-6"></div>
+
+        <!-- High-Contrast QR Code Box -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-center shadow-inner">
+          <div id="qrCodeContainer" class="w-[210px] h-[210px] flex items-center justify-center"></div>
+          <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-widest mt-3">
+            Scan at Entry Gate
+          </p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-6 space-y-2.5">
+          <button
+            type="button"
+            id="downloadPassBtn"
+            class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-emerald-950/40 transition flex items-center justify-center gap-2"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download Pass as Image (PNG)
+          </button>
+
+          <button
+            type="button"
+            id="checkAnotherApprovedBtn"
+            class="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm transition"
+          >
+            Check Another Number
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 2B: ACCESS DENIED CARD (No QR code rendered or shown) -->
+      <section id="deniedCard" class="hidden bg-slate-900/95 backdrop-blur-xl border border-rose-500/40 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-rose-950/30 text-center animate-fade-up">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mb-4">
+          <svg class="w-9 h-9 text-rose-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </div>
+        <h2 class="text-xl font-extrabold text-rose-400">
+          Access Denied — Not on Paid List
+        </h2>
+        <p id="deniedNumberDisplay" class="text-sm font-mono text-slate-400 mt-1.5"></p>
+        <p class="text-sm text-slate-300 mt-3 leading-relaxed">
+          This phone number is not on the approved paid guest list. Please check for typos or contact the event organizer.
+        </p>
+
+        <button
+          type="button"
+          id="tryAgainBtn"
+          class="mt-6 w-full py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition"
+        >
+          Try Another Number
+        </button>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Subtle Footer with Organizer Lock Link -->
+  <footer class="py-5 px-4 text-center text-xs text-slate-500 flex items-center justify-center gap-3">
+    <span>Secure Guest Pass System</span>
+    <span>&bull;</span>
+    <button
+      type="button"
+      id="openOrganizerPinBtn"
+      class="inline-flex items-center gap-1 text-slate-500 hover:text-indigo-400 transition py-1 px-2 rounded-lg"
+    >
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+      </svg>
+      Organizer
+    </button>
+  </footer>
+
+  <!-- ORGANIZER PIN MODAL -->
+  <div id="pinModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl animate-fade-up">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          Organizer Access
+        </h3>
+        <button type="button" id="closePinModalBtn" class="text-slate-400 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="pinForm" class="space-y-3">
+        <input
+          id="pinInput"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="Enter Organizer PIN"
+          class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-2xl text-white text-center tracking-widest text-lg font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        <p id="pinErrorMsg" class="hidden text-xs text-rose-400 text-center font-medium">
+          Incorrect PIN. Please try again.
+        </p>
+        <button
+          type="submit"
+          class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition"
+        >
+          Unlock Organizer Mode
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ORGANIZER PANEL MODAL (Full-screen overlay on mobile, large modal on desktop) -->
+  <div id="organizerModal" class="hidden fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl flex flex-col max-h-[94vh] overflow-hidden animate-fade-up">
+
+      <!-- Organizer Header -->
+      <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-900/95">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+            Organizer Mode
+          </h2>
+          <p class="text-xs text-slate-400">Manage approved guest list, settings &amp; gate check-in</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="exportHtmlBtn"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-md"
+            title="Downloads a standalone index.html with all your edits baked in"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download Updated Website (index.html)
+          </button>
+          <button
+            type="button"
+            id="closeOrganizerBtn"
+            class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+            aria-label="Close Organizer Mode"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Organizer Tabs -->
+      <div class="px-5 pt-3 border-b border-slate-800 flex gap-2 bg-slate-900/60">
+        <button
+          type="button"
+          id="tabManageBtn"
+          class="px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-indigo-500 text-indigo-300 bg-slate-800/50 transition"
+        >
+          Manage Guest List
+        </button>
+        <button
+          type="button"
+          id="tabCheckInBtn"
+          class="px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition"
+        >
+          Gate Check-In Verifier
+        </button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+
+        <!-- ================= TAB A: MANAGE GUEST LIST ================= -->
+        <div id="tabManagePanel" class="space-y-5">
+
+          <!-- Live Stats Row -->
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5 text-center">
+              <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Guests</p>
+              <p id="statTotalGuests" class="text-2xl font-extrabold text-white mt-0.5">0</p>
+            </div>
+            <div class="bg-slate-950/70 border border-emerald-500/20 rounded-2xl p-3.5 text-center">
+              <p class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">Valid Active</p>
+              <p id="statValidGuests" class="text-2xl font-extrabold text-emerald-300 mt-0.5">0</p>
+            </div>
+            <div class="bg-slate-950/70 border border-amber-500/25 rounded-2xl p-3.5 text-center">
+              <p class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold">Flagged</p>
+              <p id="statFlaggedGuests" class="text-2xl font-extrabold text-amber-300 mt-0.5">0</p>
+            </div>
+          </div>
+
+          <!-- Quick Add Person -->
+          <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">Add Person</h3>
+            <form id="addGuestForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <input
+                id="newGuestName"
+                type="text"
+                placeholder="Full Name"
+                class="sm:col-span-4 px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <input
+                id="newGuestPhone"
+                type="tel"
+                inputmode="tel"
+                placeholder="10-digit Phone"
+                class="sm:col-span-4 px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <input
+                id="newGuestNote"
+                type="text"
+                placeholder="Note (optional)"
+                class="sm:col-span-2 px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <button
+                type="submit"
+                class="sm:col-span-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition"
+              >
+                + Add
+              </button>
+            </form>
+          </div>
+
+          <!-- Search & Filter Bar -->
+          <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
+            <div class="relative flex-1">
+              <input
+                id="guestSearchInput"
+                type="text"
+                placeholder="Search by name, phone, or note..."
+                class="w-full pl-9 pr-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <div class="flex gap-2">
+              <button
+                type="button"
+                id="filterAllBtn"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition"
+              >
+                All
+              </button>
+              <button
+                type="button"
+                id="filterFlaggedBtn"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-amber-300 hover:bg-slate-700 transition"
+              >
+                Flagged Only
+              </button>
+            </div>
+          </div>
+
+          <!-- Guest List Table -->
+          <div class="bg-slate-950/60 border border-slate-800 rounded-2xl overflow-hidden">
+            <div class="max-h-72 overflow-y-auto divide-y divide-slate-800/80" id="guestListContainer">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <!-- Bulk Import & Event Settings Accordion Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Bulk Import -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 space-y-3">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Bulk Import (Excel / Sheets)</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Paste <code class="text-indigo-300">Name, Phone</code> (comma or tab separated), one per line. Duplicates are skipped automatically.</p>
+              </div>
+              <textarea
+                id="bulkImportTextarea"
+                rows="4"
+                placeholder="Aarav Sharma, 9876543210&#10;Priya Patel	9123456789"
+                class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              ></textarea>
+              <button
+                type="button"
+                id="bulkImportBtn"
+                class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-indigo-600 text-white text-xs font-semibold transition"
+              >
+                Import Guests
+              </button>
+            </div>
+
+            <!-- Event Settings -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Event Settings</h3>
+              <div class="space-y-2.5">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Event Title</label>
+                  <input
+                    id="settingEventTitle"
+                    type="text"
+                    class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Subtitle / Venue</label>
+                  <input
+                    id="settingEventSubtitle"
+                    type="text"
+                    class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Organizer PIN</label>
+                  <input
+                    id="settingPin"
+                    type="text"
+                    inputmode="numeric"
+                    class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                id="saveSettingsBtn"
+                class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
+              >
+                Save Settings
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ================= TAB B: GATE CHECK-IN VERIFIER ================= -->
+        <div id="tabCheckInPanel" class="hidden space-y-5">
+
+          <!-- Check-In Counter -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-slate-950/70 border border-emerald-500/25 rounded-2xl p-4 text-center">
+              <p class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">Checked In</p>
+              <p id="statCheckedInCount" class="text-3xl font-extrabold text-emerald-300 mt-1">0</p>
+            </div>
+            <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 text-center">
+              <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Paid</p>
+              <p id="statCheckInTotal" class="text-3xl font-extrabold text-white mt-1">0</p>
+            </div>
+          </div>
+
+          <!-- Gate Lookup Input -->
+          <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <label for="gateLookupInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300">
+              Verify at Entry Gate (Phone, Pass ID, or Scanned QR Text)
+            </label>
+            <form id="gateLookupForm" class="flex gap-2">
+              <input
+                id="gateLookupInput"
+                type="text"
+                autocomplete="off"
+                placeholder="Paste QR text (FRESHER-PASS|...), Pass ID, or 10-digit Phone"
+                class="flex-1 px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <button
+                type="submit"
+                class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shrink-0"
+              >
+                Lookup
+              </button>
+            </form>
+
+            <!-- Gate Result Box -->
+            <div id="gateResultBox" class="hidden rounded-2xl p-4 border mt-3"></div>
+          </div>
+
+          <!-- Check-In List -->
+          <div class="bg-slate-950/60 border border-slate-800 rounded-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">All Guests Check-In Status</h3>
+              <span class="text-[11px] text-slate-400">Tap button to toggle</span>
+            </div>
+            <div id="gateGuestList" class="max-h-72 overflow-y-auto divide-y divide-slate-800/80">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Embedded Default Data (Updated automatically when exporting standalone index.html) -->
+  <script id="app-data">
+    const DEFAULT_CONFIG = /*__CONFIG_START__*/{
+      "eventTitle": "Fresher's Party — Entry Pass",
+      "eventSubtitle": "Paid Guest List Verification • Instant QR Pass",
+      "organizerPin": "1234"
+    }/*__CONFIG_END__*/;
+
+    const DEFAULT_GUESTS = /*__GUESTS_START__*/[
+      { "id": 1, "name": "Angel", "phone": "7575887234", "note": "", "checkedInAt": null },
+      { "id": 2, "name": "Ansh V.", "phone": "9106682981", "note": "", "checkedInAt": null },
+      { "id": 3, "name": "Anurag", "phone": "7896700861", "note": "", "checkedInAt": null },
+      { "id": 4, "name": "Anaya", "phone": "9813392440", "note": "", "checkedInAt": null },
+      { "id": 5, "name": "Arsh", "phone": "7859914282", "note": "", "checkedInAt": null },
+      { "id": 6, "name": "Bhakti", "phone": "9327599215", "note": "", "checkedInAt": null },
+      { "id": 7, "name": "Bhoomi", "phone": "9316103361", "note": "", "checkedInAt": null },
+      { "id": 8, "name": "Chandal", "phone": "9687903384", "note": "Circled", "checkedInAt": null },
+      { "id": 9, "name": "Dharmi", "phone": "9664632304", "note": "", "checkedInAt": null },
+      { "id": 10, "name": "Devanshi", "phone": "9906190633", "note": "", "checkedInAt": null },
+      { "id": 11, "name": "Dhrumita", "phone": "9723333145", "note": "", "checkedInAt": null },
+      { "id": 12, "name": "Drashti", "phone": "9274758399", "note": "", "checkedInAt": null },
+      { "id": 13, "name": "Deep", "phone": "8962676509", "note": "Circled", "checkedInAt": null },
+      { "id": 14, "name": "Diya", "phone": "7725063676", "note": "", "checkedInAt": null },
+      { "id": 15, "name": "Faisal", "phone": "9099225249", "note": "", "checkedInAt": null },
+      { "id": 16, "name": "Hirak", "phone": "8320639788", "note": "", "checkedInAt": null },
+      { "id": 17, "name": "Iqra", "phone": "8511740074", "note": "Circled", "checkedInAt": null },
+      { "id": 18, "name": "Jinal", "phone": "6354710569", "note": "", "checkedInAt": null },
+      { "id": 19, "name": "Kavya (B)", "phone": "9601956136", "note": "", "checkedInAt": null },
+      { "id": 20, "name": "Khushi", "phone": "7990503381", "note": "", "checkedInAt": null },
+      { "id": 21, "name": "Kirti", "phone": "9227035971", "note": "VERIFY: Name crossed out (marked P)", "checkedInAt": null },
+      { "id": 22, "name": "Kinza", "phone": "9327277716", "note": "", "checkedInAt": null },
+      { "id": 23, "name": "Kavya (G)", "phone": "9104145810", "note": "", "checkedInAt": null },
+      { "id": 24, "name": "Kreni", "phone": "9316197202", "note": "", "checkedInAt": null },
+      { "id": 25, "name": "Lakshika", "phone": "9462260848", "note": "", "checkedInAt": null },
+      { "id": 26, "name": "Mahi", "phone": "9825878118", "note": "", "checkedInAt": null },
+      { "id": 27, "name": "Mohini", "phone": "7600056108", "note": "", "checkedInAt": null },
+      { "id": 28, "name": "Maharshi", "phone": "9898528943", "note": "", "checkedInAt": null },
+      { "id": 29, "name": "Nancy K.", "phone": "7990460671", "note": "", "checkedInAt": null },
+      { "id": 30, "name": "Nikhil", "phone": "7093214009", "note": "", "checkedInAt": null },
+      { "id": 31, "name": "Nazisha", "phone": "9925215351", "note": "", "checkedInAt": null },
+      { "id": 32, "name": "Om", "phone": "91265206359", "note": "FIX PHONE: 11 digits - verify 10-digit number", "checkedInAt": null },
+      { "id": 33, "name": "Priyansh", "phone": "9409010239", "note": "", "checkedInAt": null },
+      { "id": 34, "name": "Pooja", "phone": "9316393332", "note": "", "checkedInAt": null },
+      { "id": 35, "name": "Pranali", "phone": "7069504209", "note": "", "checkedInAt": null },
+      { "id": 36, "name": "Preeti", "phone": "9106166837", "note": "", "checkedInAt": null },
+      { "id": 37, "name": "Parth", "phone": "9513656005", "note": "", "checkedInAt": null },
+      { "id": 38, "name": "Prit", "phone": "6351312493", "note": "", "checkedInAt": null },
+      { "id": 39, "name": "Ritisha", "phone": "8866175374", "note": "Circled", "checkedInAt": null },
+      { "id": 40, "name": "Rohan", "phone": "9313650710", "note": "", "checkedInAt": null },
+      { "id": 41, "name": "Rabiya", "phone": "8160550776", "note": "", "checkedInAt": null },
+      { "id": 42, "name": "Rohail", "phone": "9601367379", "note": "", "checkedInAt": null },
+      { "id": 43, "name": "Riddhima", "phone": "7046035226", "note": "", "checkedInAt": null },
+      { "id": 44, "name": "Rumesha", "phone": "", "note": "FIX PHONE: Incomplete ('9') in Excel", "checkedInAt": null },
+      { "id": 45, "name": "Shams", "phone": "9979973282", "note": "", "checkedInAt": null },
+      { "id": 46, "name": "Soha", "phone": "9328518837", "note": "", "checkedInAt": null },
+      { "id": 47, "name": "Shreya", "phone": "9586454566", "note": "", "checkedInAt": null },
+      { "id": 48, "name": "Tamanna", "phone": "9274210287", "note": "", "checkedInAt": null },
+      { "id": 49, "name": "Tanay", "phone": "8699211004", "note": "", "checkedInAt": null },
+      { "id": 50, "name": "Shrinkal", "phone": "9327133623", "note": "", "checkedInAt": null },
+      { "id": 51, "name": "Vanshika", "phone": "96353307658", "note": "FIX PHONE: 11 digits - verify 10-digit number", "checkedInAt": null },
+      { "id": 52, "name": "Zohaib", "phone": "8401493569", "note": "", "checkedInAt": null },
+      { "id": 53, "name": "Nainshi", "phone": "6356967630", "note": "", "checkedInAt": null }
+    ]/*__GUESTS_END__*/;
+  </script>
+
+  <!-- Main Application Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Capture pristine initial HTML for clean standalone export
+      let PRISTINE_HTML = '';
+      document.addEventListener('DOMContentLoaded', () => {
+        PRISTINE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        initApp();
+      });
+
+      const STORAGE_KEYS = {
+        CONFIG: 'freshers_pass_config_v1',
+        GUESTS: 'freshers_pass_guests_v1',
+      };
+
+      let appConfig = { ...DEFAULT_CONFIG };
+      let guests = [];
+      let currentFilter = 'all'; // 'all' | 'flagged'
+      let editingGuestId = null;
+      let activePassGuest = null;
+
+      // ==================== UTILITIES ====================
+
+      /**
+       * CRITICAL Phone Normalization:
+       * - Strip all non-digit characters.
+       * - ONLY if length === 12 and starts with '91', strip leading '91'.
+       * - ONLY if length === 11 and starts with '0', strip leading '0'.
+       * - Never strip '91' from 10-digit numbers like '9106682981'.
+       */
+      function normalizePhone(raw) {
+        if (raw === null || raw === undefined) return '';
+        let digits = String(raw).replace(/\D/g, '');
+        if (digits.length === 12 && digits.startsWith('91')) {
+          digits = digits.slice(2);
+        } else if (digits.length === 11 && digits.startsWith('0')) {
+          digits = digits.slice(1);
+        }
+        return digits;
+      }
+
+      function formatPhoneDisplay(phone) {
+        const clean = normalizePhone(phone);
+        if (clean.length === 10) {
+          return `+91 ${clean.slice(0, 5)} ${clean.slice(5)}`;
+        }
+        return clean || 'No Phone';
+      }
+
+      /**
+       * Deterministic Unique Pass ID: FRSH-001-XXXX
+       */
+      function generatePassId(guest) {
+        const num = String(guest.id || 0).padStart(3, '0');
+        const seed = `${guest.phone}|${guest.name}`.toUpperCase();
+        let hash = 2166136261;
+        for (let i = 0; i < seed.length; i++) {
+          hash ^= seed.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        let val = hash >>> 0;
+        for (let i = 0; i < 4; i++) {
+          code += chars[val % chars.length];
+          val = Math.floor(val / chars.length) ^ (i * 31);
+        }
+        return `FRSH-${num}-${code}`;
+      }
+
+      function isGuestFlagged(guest) {
+        const clean = normalizePhone(guest.phone);
+        const noteUpper = (guest.note || '').toUpperCase();
+        return (
+          clean.length !== 10 ||
+          noteUpper.includes('FIX') ||
+          noteUpper.includes('VERIFY')
+        );
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const colors = {
+          success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+          error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+          warning: 'bg-amber-950/95 border-amber-500/40 text-amber-200',
+          info: 'bg-slate-900/95 border-indigo-500/40 text-slate-100',
+        };
+        el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-medium backdrop-blur-md animate-fade-up ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3000);
+      }
+
+      // ==================== PERSISTENCE ====================
+
+      function loadState() {
+        try {
+          const savedConfig = localStorage.getItem(STORAGE_KEYS.CONFIG);
+          if (savedConfig) {
+            appConfig = { ...DEFAULT_CONFIG, ...JSON.parse(savedConfig) };
+          }
+          const savedGuests = localStorage.getItem(STORAGE_KEYS.GUESTS);
+          if (savedGuests) {
+            guests = JSON.parse(savedGuests);
+          } else {
+            guests = DEFAULT_GUESTS.map(g => ({ ...g }));
+          }
+        } catch (err) {
+          console.error('Failed to load localStorage:', err);
+          appConfig = { ...DEFAULT_CONFIG };
+          guests = DEFAULT_GUESTS.map(g => ({ ...g }));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(appConfig));
+          localStorage.setItem(STORAGE_KEYS.GUESTS, JSON.stringify(guests));
+        } catch (err) {
+          console.error('Failed to save state:', err);
+        }
+      }
+
+      function applyEventBranding() {
+        document.getElementById('displayEventTitle').textContent = appConfig.eventTitle;
+        document.getElementById('displayEventSubtitle').textContent = appConfig.eventSubtitle;
+        document.title = appConfig.eventTitle;
+      }
+
+      // ==================== ATTENDEE VERIFICATION ====================
+
+      function resetToInputScreen() {
+        activePassGuest = null;
+        document.getElementById('qrCodeContainer').innerHTML = '';
+        document.getElementById('approvedPassCard').classList.add('hidden');
+        document.getElementById('deniedCard').classList.add('hidden');
+        document.getElementById('verifyFormCard').classList.remove('hidden');
+        const input = document.getElementById('phoneInput');
+        input.value = '';
+        document.getElementById('clearPhoneBtn').classList.add('hidden');
+        input.focus();
+      }
+
+      function verifyPhoneNumber(rawInput) {
+        const normalizedInput = normalizePhone(rawInput);
+
+        // Explicitly clear any old QR code before checking
+        document.getElementById('qrCodeContainer').innerHTML = '';
+        activePassGuest = null;
+
+        if (!normalizedInput) {
+          showToast('Please enter your registered phone number.', 'warning');
+          document.getElementById('phoneInput').focus();
+          return;
+        }
+
+        // Exact match against non-empty stored phone numbers
+        const matchedGuest = guests.find(g => {
+          const storedNormalized = normalizePhone(g.phone);
+          return storedNormalized !== '' && storedNormalized === normalizedInput;
+        });
+
+        document.getElementById('verifyFormCard').classList.add('hidden');
+
+        if (matchedGuest) {
+          renderApprovedPass(matchedGuest);
+        } else {
+          renderDeniedScreen(rawInput);
+        }
+      }
+
+      function renderApprovedPass(guest) {
+        activePassGuest = guest;
+        const passId = generatePassId(guest);
+        const cleanPhone = normalizePhone(guest.phone);
+        const qrPayload = `FRESHER-PASS|${passId}|${guest.name}|${cleanPhone}`;
+
+        document.getElementById('passIdBadge').textContent = passId;
+        document.getElementById('passAttendeeName').textContent = guest.name;
+        document.getElementById('passAttendeePhone').textContent = formatPhoneDisplay(cleanPhone);
+
+        const qrContainer = document.getElementById('qrCodeContainer');
+        qrContainer.innerHTML = '';
+
+        try {
+          new QRCode(qrContainer, {
+            text: qrPayload,
+            width: 200,
+            height: 200,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.H,
+          });
+        } catch (err) {
+          console.error('QR generation error:', err);
+          showToast('Could not render QR code. Please refresh.', 'error');
+        }
+
+        document.getElementById('deniedCard').classList.add('hidden');
+        document.getElementById('approvedPassCard').classList.remove('hidden');
+      }
+
+      function renderDeniedScreen(rawInput) {
+        // Guarantee no QR code exists in DOM
+        document.getElementById('qrCodeContainer').innerHTML = '';
+        document.getElementById('approvedPassCard').classList.add('hidden');
+        document.getElementById('deniedNumberDisplay').textContent = `Entered: ${rawInput}`;
+        document.getElementById('deniedCard').classList.remove('hidden');
+      }
+
+      /**
+       * Draws a crisp, high-res Entry Pass onto an offscreen HTML5 Canvas and downloads as PNG
+       */
+      function downloadPassAsPng() {
+        if (!activePassGuest) return;
+        const qrContainer = document.getElementById('qrCodeContainer');
+        const qrCanvas = qrContainer.querySelector('canvas');
+        const qrImg = qrContainer.querySelector('img');
+
+        const renderToCanvas = (qrSource) => {
+          const W = 720;
+          const H = 1040;
+          const canvas = document.createElement('canvas');
+          canvas.width = W;
+          canvas.height = H;
+          const ctx = canvas.getContext('2d');
+
+          // Background gradient
+          const grad = ctx.createLinearGradient(0, 0, W, H);
+          grad.addColorStop(0, '#0f172a');
+          grad.addColorStop(1, '#020617');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+
+          // Card border
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
+          ctx.lineWidth = 4;
+          roundRect(ctx, 28, 28, W - 56, H - 56, 36);
+          ctx.stroke();
+
+          // Top Verified Pill
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+          roundRect(ctx, 210, 72, 300, 48, 24);
+          ctx.fill();
+          ctx.fillStyle = '#34d399';
+          ctx.font = 'bold 20px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('✓ VERIFIED ENTRY PASS', W / 2, 103);
+
+          // Event Title
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 34px Inter, sans-serif';
+          ctx.fillText(appConfig.eventTitle, W / 2, 175);
+
+          // Subtitle
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '500 20px Inter, sans-serif';
+          ctx.fillText(appConfig.eventSubtitle, W / 2, 212);
+
+          // Dashed Divider
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([10, 10]);
+          ctx.beginPath();
+          ctx.moveTo(64, 255);
+          ctx.lineTo(W - 64, 255);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Attendee Name
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 18px Inter, sans-serif';
+          ctx.fillText('ATTENDEE NAME', W / 2, 308);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 42px Inter, sans-serif';
+          ctx.fillText(activePassGuest.name, W / 2, 360);
+
+          // Phone & Pass ID
+          const passId = generatePassId(activePassGuest);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '600 22px monospace';
+          ctx.fillText(`${formatPhoneDisplay(activePassGuest.phone)}  •  ${passId}`, W / 2, 405);
+
+          // White QR Background Card
+          const qrBoxSize = 420;
+          const qrBoxX = (W - qrBoxSize) / 2;
+          const qrBoxY = 455;
+          ctx.fillStyle = '#ffffff';
+          roundRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 28);
+          ctx.fill();
+
+          // Draw QR Code
+          const qrDrawSize = 350;
+          const qrDrawX = (W - qrDrawSize) / 2;
+          const qrDrawY = qrBoxY + (qrBoxSize - qrDrawSize) / 2;
+          ctx.drawImage(qrSource, qrDrawX, qrDrawY, qrDrawSize, qrDrawSize);
+
+          // Footer note
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 20px Inter, sans-serif';
+          ctx.fillText('Present this QR pass at the entry gate', W / 2, 935);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '500 16px Inter, sans-serif';
+          ctx.fillText('Non-transferable • Single Entry Only', W / 2, 970);
+
+          // Trigger Download
+          const safeName = activePassGuest.name.replace(/[^a-zA-Z0-9_-]/g, '_');
+          const link = document.createElement('a');
+          link.download = `${safeName}_Entry_Pass.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          showToast('Entry pass downloaded!', 'success');
+        };
+
+        if (qrCanvas) {
+          renderToCanvas(qrCanvas);
+        } else if (qrImg && qrImg.complete) {
+          renderToCanvas(qrImg);
+        } else if (qrImg) {
+          qrImg.onload = () => renderToCanvas(qrImg);
+        } else {
+          showToast('QR code is still rendering. Try again.', 'warning');
+        }
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      // ==================== ORGANIZER MODE ====================
+
+      function openOrganizerPanel() {
+        document.getElementById('pinModal').classList.add('hidden');
+        document.getElementById('organizerModal').classList.remove('hidden');
+        populateSettingsFields();
+        renderGuestList();
+        renderGateGuestList();
+      }
+
+      function populateSettingsFields() {
+        document.getElementById('settingEventTitle').value = appConfig.eventTitle;
+        document.getElementById('settingEventSubtitle').value = appConfig.eventSubtitle;
+        document.getElementById('settingPin').value = appConfig.organizerPin;
+      }
+
+      function updateStats() {
+        const total = guests.length;
+        const valid = guests.filter(g => normalizePhone(g.phone).length === 10).length;
+        const flagged = guests.filter(isGuestFlagged).length;
+        const checkedIn = guests.filter(g => Boolean(g.checkedInAt)).length;
+
+        document.getElementById('statTotalGuests').textContent = total;
+        document.getElementById('statValidGuests').textContent = valid;
+        document.getElementById('statFlaggedGuests').textContent = flagged;
+        document.getElementById('statCheckedInCount').textContent = checkedIn;
+        document.getElementById('statCheckInTotal').textContent = total;
+      }
+
+      function renderGuestList() {
+        updateStats();
+        const container = document.getElementById('guestListContainer');
+        const query = (document.getElementById('guestSearchInput').value || '').trim().toLowerCase();
+
+        const filtered = guests.filter(g => {
+          if (currentFilter === 'flagged' && !isGuestFlagged(g)) return false;
+          if (!query) return true;
+          return (
+            g.name.toLowerCase().includes(query) ||
+            (g.phone || '').toLowerCase().includes(query) ||
+            (g.note || '').toLowerCase().includes(query)
+          );
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No guests match your filter.</div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map(g => {
+          const flagged = isGuestFlagged(g);
+          const isEditing = editingGuestId === g.id;
+
+          if (isEditing) {
+            return `
+              <div class="p-3.5 bg-slate-900/90 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                <input data-edit-name="${g.id}" type="text" value="${escapeHtml(g.name)}" class="flex-1 px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white" placeholder="Name" />
+                <input data-edit-phone="${g.id}" type="tel" value="${escapeHtml(g.phone)}" class="w-full sm:w-36 px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white" placeholder="10-digit Phone" />
+                <input data-edit-note="${g.id}" type="text" value="${escapeHtml(g.note)}" class="flex-1 px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white" placeholder="Note" />
+                <div class="flex gap-1.5 shrink-0">
+                  <button type="button" data-save-id="${g.id}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Save</button>
+                  <button type="button" data-cancel-edit="true" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">Cancel</button>
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-900/40 transition">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-semibold text-white truncate">${escapeHtml(g.name)}</span>
+                  ${flagged ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold uppercase">Action Needed</span>` : ''}
+                  ${g.note && !flagged ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 text-[10px] font-medium">${escapeHtml(g.note)}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                  <span class="text-xs font-mono ${normalizePhone(g.phone).length === 10 ? 'text-slate-400' : 'text-amber-400 font-semibold'}">
+                    ${g.phone ? escapeHtml(g.phone) : 'Missing phone'}
+                  </span>
+                  ${flagged && g.note ? `<span class="text-[11px] text-amber-300/90">&bull; ${escapeHtml(g.note)}</span>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-edit-id="${g.id}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">Edit</button>
+                <button type="button" data-delete-id="${g.id}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-medium transition">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ==================== GATE CHECK-IN VERIFIER ====================
+
+      function lookupAtGate(rawQuery) {
+        const q = (rawQuery || '').trim();
+        const resultBox = document.getElementById('gateResultBox');
+        if (!q) {
+          resultBox.classList.add('hidden');
+          return;
+        }
+
+        let matched = null;
+
+        // 1. Check if pasted QR payload: FRESHER-PASS|<PassID>|<Name>|<Phone>
+        if (q.toUpperCase().startsWith('FRESHER-PASS|')) {
+          const parts = q.split('|');
+          const qrPhone = normalizePhone(parts[3] || '');
+          const qrPassId = (parts[1] || '').trim().toUpperCase();
+          matched = guests.find(g => {
+            const p = normalizePhone(g.phone);
+            return (p && p === qrPhone) || generatePassId(g).toUpperCase() === qrPassId;
+          });
+        }
+
+        // 2. Check by Pass ID
+        if (!matched) {
+          const upperQ = q.toUpperCase();
+          matched = guests.find(g => generatePassId(g).toUpperCase() === upperQ);
+        }
+
+        // 3. Check by Phone Number
+        if (!matched) {
+          const normQ = normalizePhone(q);
+          if (normQ) {
+            matched = guests.find(g => {
+              const p = normalizePhone(g.phone);
+              return p !== '' && p === normQ;
+            });
+          }
+        }
+
+        resultBox.classList.remove('hidden');
+
+        if (!matched) {
+          resultBox.className = 'rounded-2xl p-4 border border-rose-500/40 bg-rose-950/30 mt-3';
+          resultBox.innerHTML = `
+            <p class="text-sm font-bold text-rose-400">Not Found on Approved List</p>
+            <p class="text-xs text-slate-300 mt-1">No paid attendee matches "${escapeHtml(q)}". Deny entry.</p>
+          `;
+          return;
+        }
+
+        const passId = generatePassId(matched);
+        const alreadyIn = Boolean(matched.checkedInAt);
+
+        if (alreadyIn) {
+          resultBox.className = 'rounded-2xl p-4 border border-amber-500/40 bg-amber-950/30 mt-3';
+          resultBox.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold uppercase">Already Checked In</span>
+                <p class="text-base font-bold text-white mt-1">${escapeHtml(matched.name)}</p>
+                <p class="text-xs font-mono text-slate-300">${formatPhoneDisplay(matched.phone)} &bull; ${passId}</p>
+                <p class="text-xs text-amber-300 mt-1">Checked in at: ${escapeHtml(matched.checkedInAt)}</p>
+              </div>
+              <button type="button" data-toggle-checkin="${matched.id}" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold shrink-0">
+                Undo Check-In
+              </button>
+            </div>
+          `;
+        } else {
+          resultBox.className = 'rounded-2xl p-4 border border-emerald-500/40 bg-emerald-950/30 mt-3';
+          resultBox.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase">Valid Paid Guest</span>
+                <p class="text-base font-bold text-white mt-1">${escapeHtml(matched.name)}</p>
+                <p class="text-xs font-mono text-slate-300">${formatPhoneDisplay(matched.phone)} &bull; ${passId}</p>
+              </div>
+              <button type="button" data-toggle-checkin="${matched.id}" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0 shadow-md">
+                ✓ Mark Checked In
+              </button>
+            </div>
+          `;
+        }
+      }
+
+      function toggleGuestCheckIn(guestId) {
+        const guest = guests.find(g => g.id === guestId);
+        if (!guest) return;
+        if (guest.checkedInAt) {
+          guest.checkedInAt = null;
+          showToast(`${guest.name} check-in undone.`, 'info');
+        } else {
+          const now = new Date();
+          guest.checkedInAt = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          showToast(`${guest.name} checked in!`, 'success');
+        }
+        saveState();
+        updateStats();
+        renderGateGuestList();
+        const gateQuery = document.getElementById('gateLookupInput').value;
+        if (gateQuery.trim()) lookupAtGate(gateQuery);
+      }
+
+      function renderGateGuestList() {
+        updateStats();
+        const container = document.getElementById('gateGuestList');
+        container.innerHTML = guests.map(g => {
+          const checked = Boolean(g.checkedInAt);
+          return `
+            <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-white truncate">${escapeHtml(g.name)}</p>
+                <p class="text-[11px] font-mono text-slate-400">
+                  ${g.phone ? escapeHtml(g.phone) : 'No Phone'} &bull; ${generatePassId(g)}
+                  ${checked ? `<span class="text-emerald-400 font-sans font-semibold ml-1">• In at ${escapeHtml(g.checkedInAt)}</span>` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                data-toggle-checkin="${g.id}"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition ${
+                  checked
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-slate-800'
+                    : 'bg-slate-800 text-slate-200 hover:bg-emerald-600 hover:text-white'
+                }"
+              >
+                ${checked ? '✓ Checked In' : 'Check In'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ==================== EXPORT STANDALONE INDEX.HTML ====================
+
+      function downloadUpdatedWebsite() {
+        if (!PRISTINE_HTML) {
+          showToast('Export unavailable. Please reload the page.', 'error');
+          return;
+        }
+        const configJson = JSON.stringify(appConfig, null, 2);
+        const guestsJson = JSON.stringify(guests, null, 2);
+
+        let updatedHtml = PRISTINE_HTML.replace(
+          /\/\*__CONFIG_START__\*\/[\s\S]*?\/\*__CONFIG_END__\*\//,
+          `/*__CONFIG_START__*/${configJson}/*__CONFIG_END__*/`
+        ).replace(
+          /\/\*__GUESTS_START__\*\/[\s\S]*?\/\*__GUESTS_END__\*\//,
+          `/*__GUESTS_START__*/${guestsJson}/*__GUESTS_END__*/`
+        );
+
+        const blob = new Blob([updatedHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded updated index.html! Ready to host publicly.', 'success');
+      }
+
+      // ==================== EVENT LISTENERS ====================
+
+      function initApp() {
+        loadState();
+        applyEventBranding();
+
+        // Phone input clear button visibility
+        const phoneInput = document.getElementById('phoneInput');
+        const clearBtn = document.getElementById('clearPhoneBtn');
+        phoneInput.addEventListener('input', () => {
+          clearBtn.classList.toggle('hidden', phoneInput.value.length === 0);
+        });
+        clearBtn.addEventListener('click', () => {
+          phoneInput.value = '';
+          clearBtn.classList.add('hidden');
+          phoneInput.focus();
+        });
+
+        // Verify form submit
+        document.getElementById('verifyForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          verifyPhoneNumber(phoneInput.value);
+        });
+
+        // Reset buttons
+        document.getElementById('checkAnotherApprovedBtn').addEventListener('click', resetToInputScreen);
+        document.getElementById('tryAgainBtn').addEventListener('click', resetToInputScreen);
+
+        // Download PNG Pass
+        document.getElementById('downloadPassBtn').addEventListener('click', downloadPassAsPng);
+
+        // Organizer PIN modal
+        const pinModal = document.getElementById('pinModal');
+        const pinInput = document.getElementById('pinInput');
+        const pinError = document.getElementById('pinErrorMsg');
+
+        document.getElementById('openOrganizerPinBtn').addEventListener('click', () => {
+          pinInput.value = '';
+          pinError.classList.add('hidden');
+          pinModal.classList.remove('hidden');
+          setTimeout(() => pinInput.focus(), 50);
+        });
+        document.getElementById('closePinModalBtn').addEventListener('click', () => {
+          pinModal.classList.add('hidden');
+        });
+        document.getElementById('pinForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (pinInput.value.trim() === String(appConfig.organizerPin)) {
+            openOrganizerPanel();
+          } else {
+            pinError.classList.remove('hidden');
+            pinInput.select();
+          }
+        });
+
+        // Close Organizer Panel
+        document.getElementById('closeOrganizerBtn').addEventListener('click', () => {
+          document.getElementById('organizerModal').classList.add('hidden');
+          editingGuestId = null;
+        });
+
+        // Organizer Tabs
+        const tabManageBtn = document.getElementById('tabManageBtn');
+        const tabCheckInBtn = document.getElementById('tabCheckInBtn');
+        const tabManagePanel = document.getElementById('tabManagePanel');
+        const tabCheckInPanel = document.getElementById('tabCheckInPanel');
+
+        tabManageBtn.addEventListener('click', () => {
+          tabManagePanel.classList.remove('hidden');
+          tabCheckInPanel.classList.add('hidden');
+          tabManageBtn.className = 'px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-indigo-500 text-indigo-300 bg-slate-800/50 transition';
+          tabCheckInBtn.className = 'px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition';
+          renderGuestList();
+        });
+
+        tabCheckInBtn.addEventListener('click', () => {
+          tabCheckInPanel.classList.remove('hidden');
+          tabManagePanel.classList.add('hidden');
+          tabCheckInBtn.className = 'px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-emerald-500 text-emerald-300 bg-slate-800/50 transition';
+          tabManageBtn.className = 'px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition';
+          renderGateGuestList();
+        });
+
+        // Add Single Guest
+        document.getElementById('addGuestForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('newGuestName').value.trim();
+          const phone = normalizePhone(document.getElementById('newGuestPhone').value);
+          const note = document.getElementById('newGuestNote').value.trim();
+
+          if (!name) {
+            showToast('Please enter a name.', 'warning');
+            return;
+          }
+          if (phone && guests.some(g => normalizePhone(g.phone) === phone)) {
+            showToast('That phone number is already on the list.', 'warning');
+            return;
+          }
+
+          const nextId = guests.reduce((max, g) => Math.max(max, g.id || 0), 0) + 1;
+          guests.unshift({ id: nextId, name, phone, note, checkedInAt: null });
+          saveState();
+          document.getElementById('newGuestName').value = '';
+          document.getElementById('newGuestPhone').value = '';
+          document.getElementById('newGuestNote').value = '';
+          renderGuestList();
+          showToast(`Added ${name} to the approved list.`, 'success');
+        });
+
+        // Search & Filters
+        document.getElementById('guestSearchInput').addEventListener('input', renderGuestList);
+        const filterAllBtn = document.getElementById('filterAllBtn');
+        const filterFlaggedBtn = document.getElementById('filterFlaggedBtn');
+
+        filterAllBtn.addEventListener('click', () => {
+          currentFilter = 'all';
+          filterAllBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition';
+          filterFlaggedBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-amber-300 hover:bg-slate-700 transition';
+          renderGuestList();
+        });
+
+        filterFlaggedBtn.addEventListener('click', () => {
+          currentFilter = 'flagged';
+          filterFlaggedBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 transition';
+          filterAllBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+          renderGuestList();
+        });
+
+        // Inline Edit & Delete delegation
+        document.getElementById('guestListContainer').addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-edit-id]');
+          const saveBtn = e.target.closest('[data-save-id]');
+          const cancelBtn = e.target.closest('[data-cancel-edit]');
+          const deleteBtn = e.target.closest('[data-delete-id]');
+
+          if (editBtn) {
+            editingGuestId = Number(editBtn.dataset.editId);
+            renderGuestList();
+          } else if (cancelBtn) {
+            editingGuestId = null;
+            renderGuestList();
+          } else if (saveBtn) {
+            const id = Number(saveBtn.dataset.saveId);
+            const nameVal = document.querySelector(`[data-edit-name="${id}"]`).value.trim();
+            const phoneVal = normalizePhone(document.querySelector(`[data-edit-phone="${id}"]`).value);
+            const noteVal = document.querySelector(`[data-edit-note="${id}"]`).value.trim();
+
+            if (!nameVal) {
+              showToast('Name cannot be empty.', 'warning');
+              return;
+            }
+            const guest = guests.find(g => g.id === id);
+            if (guest) {
+              guest.name = nameVal;
+              guest.phone = phoneVal;
+              guest.note = noteVal;
+              saveState();
+              editingGuestId = null;
+              renderGuestList();
+              showToast(`Updated ${nameVal}.`, 'success');
+            }
+          } else if (deleteBtn) {
+            const id = Number(deleteBtn.dataset.deleteId);
+            const guest = guests.find(g => g.id === id);
+            guests = guests.filter(g => g.id !== id);
+            saveState();
+            renderGuestList();
+            if (guest) showToast(`Removed ${guest.name} from the list.`, 'info');
+          }
+        });
+
+        // Bulk Import
+        document.getElementById('bulkImportBtn').addEventListener('click', () => {
+          const text = document.getElementById('bulkImportTextarea').value.trim();
+          if (!text) {
+            showToast('Paste Name, Phone lines first.', 'warning');
+            return;
+          }
+          const lines = text.split(/\r?\n/);
+          let added = 0;
+          let skipped = 0;
+          let nextId = guests.reduce((max, g) => Math.max(max, g.id || 0), 0) + 1;
+          const existingPhones = new Set(guests.map(g => normalizePhone(g.phone)).filter(Boolean));
+
+          lines.forEach(line => {
+            const trimmed = line.trim();
+            if (!trimmed) return;
+            const parts = trimmed.includes('\t') ? trimmed.split('\t') : trimmed.split(',');
+            if (parts.length < 2) {
+              skipped++;
+              return;
+            }
+            const name = parts[0].trim();
+            const phone = normalizePhone(parts[1]);
+            if (!name || !phone || existingPhones.has(phone)) {
+              skipped++;
+              return;
+            }
+            existingPhones.add(phone);
+            guests.push({ id: nextId++, name, phone, note: '', checkedInAt: null });
+            added++;
+          });
+
+          saveState();
+          document.getElementById('bulkImportTextarea').value = '';
+          renderGuestList();
+          showToast(`Imported ${added} guests (${skipped} skipped/duplicate).`, 'success');
+        });
+
+        // Save Settings
+        document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+          const title = document.getElementById('settingEventTitle').value.trim();
+          const subtitle = document.getElementById('settingEventSubtitle').value.trim();
+          const pin = document.getElementById('settingPin').value.trim();
+
+          if (!title || !pin) {
+            showToast('Event Title and PIN cannot be empty.', 'warning');
+            return;
+          }
+          appConfig.eventTitle = title;
+          appConfig.eventSubtitle = subtitle;
+          appConfig.organizerPin = pin;
+          saveState();
+          applyEventBranding();
+          showToast('Event settings saved.', 'success');
+        });
+
+        // Gate Check-In Lookup & Toggle
+        document.getElementById('gateLookupForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          lookupAtGate(document.getElementById('gateLookupInput').value);
+        });
+
+        document.getElementById('tabCheckInPanel').addEventListener('click', (e) => {
+          const toggleBtn = e.target.closest('[data-toggle-checkin]');
+          if (toggleBtn) {
+            toggleGuestCheckIn(Number(toggleBtn.dataset.toggleCheckin));
+          }
+        });
+
+        // Download Standalone Updated Website
+        document.getElementById('exportHtmlBtn').addEventListener('click', downloadUpdatedWebsite);
+      }
+    })();
+  </script>
+</body>
+</html>
