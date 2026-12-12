@@ -1,9 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Fresher's Party Pass Verification</title>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Fresher's Party Pass</title>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
@@ -279,7 +278,7 @@
 <body>
   <header>
     <div class="brand">
-      <span class="brand-dot" id="statusDot"></span>
+      <span class="brand-dot" id="statusDot" style="background: rgb(16, 185, 129);"></span>
       <span id="headerTitle">Fresher's Party Pass</span>
     </div>
     <button class="btn btn-ghost" id="orgToggleBtn" onclick="handleOrgToggle()">Organizer</button>
@@ -287,23 +286,23 @@
 
   <main>
     <!-- STUDENT VIEW -->
-    <section id="studentView">
+    <section id="studentView" class="">
       <div class="card">
         <div class="sync-bar">
           <span id="eventSubtitle">1st Year Official Entry Pass</span>
-          <span id="syncIndicator">Local Roster</span>
+          <span id="syncIndicator">Cloud Synced</span>
         </div>
         <h1>Get Your Entry QR Pass</h1>
         <p class="sub">Enter the 10-digit phone number you gave during payment. Only paid students on the approved list can generate a pass.</p>
 
         <form onsubmit="verifyStudent(event)">
           <label for="phoneInput">Registered Phone Number</label>
-          <input id="phoneInput" type="tel" inputmode="numeric" autocomplete="tel" placeholder="e.g. 9876543210" maxlength="15" required />
+          <input id="phoneInput" type="tel" inputmode="numeric" autocomplete="tel" placeholder="e.g. 9876543210" maxlength="15" required="">
           <button type="submit" class="btn btn-full mt-12" id="verifyBtn">Verify &amp; Get QR Pass</button>
         </form>
 
         <div id="deniedBox" class="alert alert-danger hidden">
-          <strong>Access Denied — Not on Paid List</strong><br/>
+          <strong>Access Denied — Not on Paid List</strong><br>
           This phone number was not found in the approved paid list. Check for typos (enter 10 digits without +91) or contact the organizer.
         </div>
 
@@ -324,19 +323,19 @@
     <!-- ORGANIZER VIEW -->
     <section id="organizerView" class="hidden">
       <div class="stats">
-        <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">Paid Guests</div></div>
+        <div class="stat"><div class="num" id="statTotal">53</div><div class="lbl">Paid Guests</div></div>
         <div class="stat"><div class="num" id="statChecked" style="color:var(--success)">0</div><div class="lbl">Checked In</div></div>
-        <div class="stat"><div class="num" id="statFlagged" style="color:var(--warn)">0</div><div class="lbl">Flagged</div></div>
+        <div class="stat"><div class="num" id="statFlagged" style="color:var(--warn)">4</div><div class="lbl">Flagged</div></div>
       </div>
 
       <div class="tabs">
-        <button class="tab-btn active" id="tabBtnLookup" onclick="switchTab('lookup')">Gate Lookup</button>
+        <button class="tab-btn" id="tabBtnLookup" onclick="switchTab('lookup')">Gate Lookup</button>
         <button class="tab-btn" id="tabBtnList" onclick="switchTab('list')">Guest List</button>
-        <button class="tab-btn" id="tabBtnSync" onclick="switchTab('sync')">Sync &amp; Export</button>
+        <button class="tab-btn active" id="tabBtnSync" onclick="switchTab('sync')">Sync &amp; Export</button>
       </div>
 
       <!-- TAB 1: GATE LOOKUP & SCANNER -->
-      <div id="tabLookup" class="card">
+      <div id="tabLookup" class="card hidden">
         <h2>Gate Check-In &amp; Scanner</h2>
         <p class="sub">Scan a student's QR code with your camera or search by Name, Phone, or Pass ID to check them in.</p>
 
@@ -346,13 +345,13 @@
         </div>
 
         <div id="scannerContainer" class="scanner-box hidden">
-          <video id="scannerVideo" playsinline muted></video>
+          <video id="scannerVideo" playsinline="" muted=""></video>
           <canvas id="scannerCanvas" class="hidden"></canvas>
         </div>
 
         <div class="mt-12">
           <label for="lookupInput">Search Name, Phone, Pass ID, or Paste QR Text</label>
-          <input id="lookupInput" type="text" placeholder="Type name, phone, or FP-001..." oninput="renderLookup()" />
+          <input id="lookupInput" type="text" placeholder="Type name, phone, or FP-001..." oninput="renderLookup()">
         </div>
 
         <div id="scanBanner" class="hidden"></div>
@@ -366,7 +365,7 @@
           <button class="btn btn-sm" onclick="openGuestModal()">+ Add Guest</button>
         </div>
 
-        <input id="listSearch" type="text" placeholder="Filter by name or phone..." oninput="renderGuestList()" />
+        <input id="listSearch" type="text" placeholder="Filter by name or phone..." oninput="renderGuestList()">
 
         <div class="filter-pills">
           <button class="pill active" onclick="setListFilter('all', this)">All</button>
@@ -377,35 +376,36 @@
 
         <div id="guestListContainer"></div>
 
-        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
         <h2>Bulk Import (Paste from Excel / Sheets)</h2>
         <p class="sub">Paste one person per line as <code>Name, Phone</code> (tab or comma separated).</p>
-        <textarea id="bulkInput" rows="4" placeholder="Rahul Sharma, 9876543210&#10;Priya Patel, 9123456789"></textarea>
+        <textarea id="bulkInput" rows="4" placeholder="Rahul Sharma, 9876543210
+Priya Patel, 9123456789"></textarea>
         <button class="btn btn-full mt-8" onclick="runBulkImport()">Import Guests</button>
       </div>
 
       <!-- TAB 3: CLOUD SYNC & EXPORT -->
-      <div id="tabSync" class="card hidden">
+      <div id="tabSync" class="card">
         <h2>Multi-Device Cloud Sync</h2>
         <p class="sub">Connect a Google Apps Script Web App URL so all gatekeeper phones share live check-ins and guest list edits automatically.</p>
 
         <label for="cloudUrlInput">Google Apps Script Web App URL</label>
-        <input id="cloudUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        <input id="cloudUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec">
         <div class="flex-row mt-8">
           <button class="btn btn-full" onclick="connectCloud()">Test &amp; Connect</button>
           <button class="btn btn-ghost" onclick="disconnectCloud()">Disconnect</button>
         </div>
-        <div id="cloudStatusMsg" class="mt-8"></div>
+        <div id="cloudStatusMsg" class="mt-8"><div class="alert alert-ok" style="margin:0;">Connected! Synced 53 guests. Click <strong>Download Updated index.html</strong> below so all devices connect automatically.</div></div>
 
-        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
         <h2>Event Settings &amp; PIN</h2>
         <label for="setEventTitle">Event Name</label>
-        <input id="setEventTitle" type="text" />
+        <input id="setEventTitle" type="text">
         <label for="setPin" class="mt-8">Organizer PIN</label>
-        <input id="setPin" type="text" inputmode="numeric" maxlength="8" />
+        <input id="setPin" type="text" inputmode="numeric" maxlength="8">
         <button class="btn btn-full mt-8" onclick="saveSettings()">Save Settings</button>
 
-        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
         <h2>Save / Update Website on GitHub</h2>
         <p class="sub">Bake your latest guest list, PIN, and Cloud Sync URL into a fresh <code>index.html</code> file.</p>
         <button class="btn btn-success btn-full" onclick="downloadUpdatedHtml()">Download Updated index.html</button>
@@ -419,7 +419,7 @@
     <div class="modal">
       <h2>Organizer Login</h2>
       <p class="sub">Enter your Organizer PIN to open Gate Lookup and manage the guest list.</p>
-      <input id="pinInput" type="password" inputmode="numeric" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') submitPin()" />
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') submitPin()">
       <div id="pinErr" class="alert alert-danger hidden" style="padding:8px 12px;margin-top:8px;">Incorrect PIN.</div>
       <div class="flex-row mt-12">
         <button class="btn btn-full" onclick="submitPin()">Unlock</button>
@@ -432,13 +432,13 @@
   <div id="guestModal" class="modal-backdrop hidden">
     <div class="modal">
       <h2 id="guestModalTitle">Add Guest</h2>
-      <input type="hidden" id="editGuestId" />
+      <input type="hidden" id="editGuestId">
       <label for="editName">Full Name</label>
-      <input id="editName" type="text" placeholder="Student Name" />
+      <input id="editName" type="text" placeholder="Student Name">
       <label for="editPhone" class="mt-8">10-Digit Phone Number</label>
-      <input id="editPhone" type="tel" inputmode="numeric" placeholder="9876543210" />
+      <input id="editPhone" type="tel" inputmode="numeric" placeholder="9876543210">
       <label for="editNote" class="mt-8">Note (optional)</label>
-      <input id="editNote" type="text" placeholder="e.g. Cash / Online" />
+      <input id="editNote" type="text" placeholder="e.g. Cash / Online">
       <div class="flex-row mt-12">
         <button class="btn btn-full" onclick="saveGuestModal()">Save</button>
         <button class="btn btn-ghost" onclick="closeGuestModal()">Cancel</button>
@@ -451,10 +451,10 @@
   <script>
     // === BAKED CONFIGURATION (updated automatically when exporting index.html) ===
     const DEFAULT_CONFIG = /*CONFIG_START*/{
-      "eventTitle": "Fresher's Party Pass",
-      "organizerPin": "1234",
-      "cloudUrl": ""
-    }/*CONFIG_END*/;
+  "eventTitle": "Fresher's Party Pass",
+  "organizerPin": "1904",
+  "cloudUrl": "https://script.google.com/macros/s/AKfycbyfUXd1nm57pnqXarhX9CIGmDtBFa118DN8avp6iAwby_wHI7qkUDRkWJULoPNpIqtNNA/exec"
+}/*CONFIG_END*/;
 
     const DEFAULT_GUESTS = /*GUESTS_START*/[
   {
@@ -1553,5 +1553,6 @@
 
     loadState();
   </script>
-</body>
-</html>
+
+
+</body></html>
